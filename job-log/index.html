@@ -50,6 +50,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .btn.warm { background: var(--warm); color: #23170a; font-weight: 700; }
 .btn.ghost { background: none; color: var(--muted); padding: 6px 10px; font-size: 13px; }
 .btn:disabled { opacity: .5; cursor: wait; }
+a.btn.back { text-decoration: none; font-size: 14px; border: 1px solid var(--line); }
+a.btn.back:hover { background: var(--surface-2); }
 
 .greet { color: var(--muted); margin: 0 0 4px; font-size: 14px; }
 h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 6vw, 46px); line-height: 1.1; margin: 0 0 18px; }
@@ -150,7 +152,10 @@ input[type=number] { width: 100px; }
 <body>
 <main>
   <div class="top">
-    <span class="brand"><span class="brand-dot" aria-hidden="true">✦</span>취업 활동 기록</span>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <a class="btn back" href="../" aria-label="포트폴리오로 돌아가기">← 포트폴리오</a>
+      <span class="brand"><span class="brand-dot" aria-hidden="true">✦</span>취업 활동 기록</span>
+    </div>
     <div>
       <button type="button" class="btn warm" id="open-admin">✏️ 기록하기</button>
       <button type="button" class="btn ghost hidden" id="logout">기록 모드 끄기</button>
