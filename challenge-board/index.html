@@ -1099,5 +1099,6 @@ details summary { cursor: pointer; color: var(--muted); font-size: 14px; margin:
   show(['dash', 'day', 'mission', 'game', 'backup'].indexOf(start) >= 0 ? start : 'dash');
 })();
 </script>
+<script>/* 마우스 오른쪽 버튼 막기 (2026-11-27 사용자 규칙) */ document.addEventListener("contextmenu", function (e) { e.preventDefault(); });</script>
 </body>
 </html>

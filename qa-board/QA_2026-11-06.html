@@ -193,5 +193,6 @@ function apply() {
 document.querySelectorAll(".filters button").forEach(b => b.addEventListener("click", () => { current = b.dataset.f; apply(); }));
 apply();
 </script>
+<script>/* 마우스 오른쪽 버튼 막기 (2026-11-27 사용자 규칙) */ document.addEventListener("contextmenu", function (e) { e.preventDefault(); });</script>
 </body>
 </html>
