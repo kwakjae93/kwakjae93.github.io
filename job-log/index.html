@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>취업 활동 기록</title>
 <meta name="robots" content="noindex">
+<script>/* github.io에는 서버 기능이 없어 기록을 못 불러옴 → vercel 주소로 보냄 (보완 3) */ if (/github\.io$/i.test(location.hostname)) location.replace('https://kwakjae93-portfolio.vercel.app/job-log/');</script>
 <meta name="description" content="공부·게임플레이·TC·버그리포트·지원·기획서·프로그래밍을 날짜와 숫자로 쌓는 취업 활동 기록">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -182,11 +183,15 @@ input[type=number] { width: 100px; }
           <label class="f">종류 <select id="f-type"></select></label>
           <label class="f" id="f-n-wrap"><span id="f-n-label">개수</span> <input type="number" id="f-n" min="0.5" step="0.5" inputmode="decimal"></label>
           <label class="f grow hidden" id="f-company-wrap">회사명 (나만 보여요 🔒) <input type="text" id="f-company" maxlength="60"></label>
-          <label class="f grow">메모 <input type="text" id="f-note" maxlength="200" placeholder="무엇을 했는지 한 줄"></label>
+          <label class="f grow">메모 <input type="text" id="f-note" maxlength="200" placeholder="무엇을 했는지 한 줄 (공개돼요)"></label>
+          <label class="f grow">증빙 링크 (선택) <input type="url" id="f-link" maxlength="300" placeholder="https:// 영상·기획서·리포트 주소"></label>
           <button type="submit" class="btn primary">기록</button>
         </div>
       </form>
       <p class="msg" id="add-msg" aria-live="polite"></p>
+      <div class="row" style="margin-top:6px">
+        <button type="button" class="btn" id="export-btn">💾 백업 내보내기 (회사명 포함, 내 기기에 저장)</button>
+      </div>
     </article>
 
     <!-- 쌓아 온 것 -->
@@ -289,6 +294,8 @@ input[type=number] { width: 100px; }
     var lines = $('lines'); lines.replaceChildren();
     var s = J.sentences(list, t);
     if (!s.length) s = list.length ? ['이번 달 첫 기록을 남기면 여기에 문장으로 보여 줘요.'] : ['첫 기록을 기다리고 있어요. 작은 것 하나부터 시작해요.'];
+    var fd = J.fullDays(list, t);
+    if (fd.이번달) s.push(Number(t.slice(5, 7)) + '월에 프로그래밍 8시간을 꽉 채운 날이 ' + fd.이번달 + '일이에요.');
     s.forEach(function (x) { lines.appendChild(el('li', { text: x })); });
     var st = J.streak(list, t);
     $('streak').replaceChildren(document.createTextNode(st ? '🔥 연속 ' : '🔥 오늘부터 연속 '), el('b', { text: String(st) }), document.createTextNode('일'));
@@ -309,7 +316,7 @@ input[type=number] { width: 100px; }
     ring(g.버그리포트.지금, g.버그리포트.목표, '🐞', '버그리포트 (전체)', '한 개씩 쌓이는 중');
     ring(g.지원.지금, g.지원.목표, '📮', '지원한 회사 (전체)', '문을 두드린 곳');
     ring(g.기획서.지금, g.기획서.목표, '📝', '기획서 (이번 주)', '1주일에 1개');
-    ring(g.프로그래밍.지금, g.프로그래밍.목표, '💻', '프로그래밍 (오늘, 시간)', '하루 8시간');
+    ring(g.프로그래밍.지금, g.프로그래밍.목표, '💻', '프로그래밍 (오늘, 시간)', '8시간 채운 날: 이번 주 ' + fd.이번주 + '일 · 이번 달 ' + fd.이번달 + '일');
     ring(g.영상 ? 1 : 0, 1, '🎬', '만든 것 영상 (오늘)', g.영상 ? '' : '오늘 만든 것을 보여 줘요');
 
     // 잔디
@@ -359,6 +366,10 @@ input[type=number] { width: 100px; }
       var T = J.TYPES[x.type] || { icon: '•', unit: '' };
       var what = x.type === '지원' ? (x.company ? '지원 · ' + x.company : '지원') : x.type + ' ' + x.n + T.unit;
       var right = x.type === '지원' && !x.company ? el('span', { class: 'lock', text: '🔒 회사명 비공개' }) : el('span', { class: 'note', text: x.note || '' });
+      if (x.link && /^https?:\/\//i.test(x.link)) {
+        right.appendChild(document.createTextNode(x.note ? ' · ' : ''));
+        right.appendChild(el('a', { href: x.link, target: '_blank', rel: 'noopener noreferrer', text: '🔗 보기' }));
+      }
       var kids = [el('span', { class: 'd', text: x.date }), el('span', { text: T.icon + ' ' + what }), right];
       if (data.admin) {
         var del = el('button', { class: 'btn ghost', type: 'button', text: '삭제', 'aria-label': x.date + ' ' + x.type + ' 기록 삭제' });
@@ -436,10 +447,19 @@ input[type=number] { width: 100px; }
   syncForm();
   $('add-form').addEventListener('submit', function (e) {
     e.preventDefault();
-    var entry = { date: $('f-date').value, type: sel.value, n: $('f-n').value, note: $('f-note').value, company: $('f-company').value };
+    var entry = { date: $('f-date').value, type: sel.value, n: $('f-n').value, note: $('f-note').value, company: $('f-company').value, link: $('f-link').value };
     send({ action: 'add', entry: entry }, J.TYPES[sel.value].icon + ' ' + sel.value + ' 기록했어요!').then(function (ok) {
-      if (ok) { $('f-n').value = ''; $('f-note').value = ''; $('f-company').value = ''; }
+      if (ok) { $('f-n').value = ''; $('f-note').value = ''; $('f-company').value = ''; $('f-link').value = ''; }
     });
+  });
+  // 백업 내보내기 (보완 4): 기록 모드에서만, 회사명까지 들어 있는 파일을 내 기기에 저장
+  $('export-btn').addEventListener('click', function () {
+    if (!data.admin) return;
+    var b = J.backup(data.entries, data.today || J.todayKST());
+    var a = el('a', { href: URL.createObjectURL(new Blob([b.text], { type: 'application/json' })), download: b.filename });
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    setMsg('add-msg', '백업 파일을 저장했어요: ' + b.filename + ' (회사명이 들어 있으니 남에게 보내지 마세요)');
   });
   // 자주 쓰는 것: 한 번 눌러 바로 기록 (오늘 날짜)
   [['🐞 버그리포트 +1', { type: '버그리포트', n: 1 }], ['🧪 TC +1', { type: 'TC', n: 1 }], ['📚 공부 +1시간', { type: '공부', n: 1 }], ['💻 프로그래밍 +1시간', { type: '프로그래밍', n: 1 }], ['🎮 게임 +1시간', { type: '게임플레이', n: 1 }], ['🎬 영상 보냄', { type: '영상', n: 1 }]]

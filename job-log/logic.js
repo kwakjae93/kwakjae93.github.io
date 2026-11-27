@@ -58,14 +58,21 @@
     var note = String(input.note || '').trim();
     if (note.length > NOTE_MAX) throw new Error('메모는 ' + NOTE_MAX + '자까지예요');
     if (note) out.note = note;
+    // 증빙 링크 (보완 1): 결과물을 확인할 수 있는 주소
+    var link = String(input.link || '').trim();
+    if (link) {
+      if (!/^https?:\/\/[^\s]+$/i.test(link)) throw new Error('링크는 http:// 또는 https://로 시작하는 주소만 돼요');
+      if (link.length > 300) throw new Error('링크는 300자까지예요');
+      out.link = link;
+    }
     return out;
   }
 
-  // 공개용: 지원 기록의 회사명(대외비)과 메모를 뺌
+  // 공개용: 지원 기록의 회사명(대외비)·메모·링크를 뺌 (링크·메모로 회사가 드러날 수 있어서)
   function publicEntries(list) {
     return (list || []).map(function (x) {
       var o = {};
-      for (var k in x) if (k !== 'company' && !(x.type === '지원' && k === 'note')) o[k] = x[k];
+      for (var k in x) if (k !== 'company' && !(x.type === '지원' && (k === 'note' || k === 'link'))) o[k] = x[k];
       return o;
     });
   }
@@ -123,6 +130,24 @@
     };
   }
 
+  // 프로그래밍 하루 8시간을 채운 날 수 (보완 2). 같은 날 기록은 더함
+  function fullDays(list, today) {
+    var byDay = {};
+    (list || []).forEach(function (x) { if (x.type === '프로그래밍') byDay[x.date] = (byDay[x.date] || 0) + Number(x.n); });
+    var w0 = weekStart(today), w1 = addDays(w0, 6), mon = today.slice(0, 7), out = { 이번주: 0, 이번달: 0 };
+    Object.keys(byDay).forEach(function (d) {
+      if (byDay[d] < GOALS.프로그래밍_하루) return;
+      if (d >= w0 && d <= w1) out.이번주++;
+      if (d.slice(0, 7) === mon) out.이번달++;
+    });
+    return out;
+  }
+
+  // 백업 파일 (보완 4)
+  function backup(list, today) {
+    return { filename: 'job-log_' + today + '.json', text: JSON.stringify({ app: 'job-log', version: 1, saved: today, entries: list || [] }, null, 2) };
+  }
+
   // 배지: 누적이 이정표에 닿은 날
   var MILESTONES = {
     공부: [10, 50, 100], 게임플레이: [10, 50], TC: [1, 7], 버그리포트: [10, 50, 100],
@@ -163,6 +188,6 @@
   return {
     TYPES: TYPES, GOALS: GOALS, MILESTONES: MILESTONES, isDate: isDate, addDays: addDays, weekStart: weekStart, todayKST: todayKST,
     cleanEntry: cleanEntry, publicEntries: publicEntries, totals: totals, streak: streak, grass: grass,
-    weekCompare: weekCompare, goals: goals, badges: badges, sentences: sentences,
+    weekCompare: weekCompare, goals: goals, badges: badges, sentences: sentences, fullDays: fullDays, backup: backup,
   };
 });
